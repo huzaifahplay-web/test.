@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOID SURVIVOR — Animated Edition</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070912;color:#edf1ff;font-family:Arial,sans-serif;overflow-x:hidden}
+#game{max-width:850px;margin:auto;padding:18px;min-height:100vh}
+header{display:flex;justify-content:space-between;color:#93a3d8;letter-spacing:2px;border-bottom:1px solid #303957;padding:12px 0}
+h1{font-size:clamp(30px,8vw,54px);color:#b6c7ff;text-shadow:0 0 25px #536dff;margin:24px 0 5px}
+.subtitle,.small{font-size:11px;letter-spacing:2px;color:#8290bb}
+.panel{background:linear-gradient(145deg,#171d31,#0c1020);border:1px solid #344263;border-radius:12px;padding:18px;margin-top:17px}
+.scene{height:230px;position:relative;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 50% 100%,#49336d,#16182f 48%,#070912);display:flex;align-items:center;justify-content:center}
+.scene:before{content:"";position:absolute;width:180px;height:180px;border:2px solid #9c78ff;border-radius:50%;box-shadow:0 0 30px #865bff;animation:rift 4s infinite}
+.scene:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 95%,#ffffff0b 95%);background-size:100% 5px;pointer-events:none}
+.character{font-size:90px;position:relative;z-index:2;filter:drop-shadow(0 0 15px #9a72ff);transition:.2s}
+.enemy{position:absolute;right:12%;font-size:75px;z-index:3;filter:drop-shadow(0 0 18px #ff315e)}
+.player{position:absolute;left:12%;font-size:75px;z-index:3;filter:drop-shadow(0 0 18px #5e9cff)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.stat{background:#0b1223;padding:10px;border-radius:7px;flex:1;min-width:85px;font-size:12px;color:#aebce6}
+.bar{height:8px;background:#3b3146;border-radius:9px;overflow:hidden;margin-top:6px}
+.fill{height:100%;background:#5be4a4;transition:width .3s}
+button{width:100%;padding:14px;margin-top:9px;background:#202c4b;color:white;border:1px solid #536baf;border-radius:7px;font-size:14px;cursor:pointer;transition:.2s}
+button:hover{background:#394f85;transform:translateY(-2px)}
+button:disabled{opacity:.4}
+.primary{background:#344e9a}
+.log{line-height:1.7;color:#b8c5e9;min-height:60px}
+#battle{display:none}
+#battle.active{display:block}
+.enemybox{text-align:center;color:#ff9eb5}
+#enemyart{font-size:65px;display:inline-block}
+#enemyart.idle{animation:float 2s infinite ease-in-out}
+#enemyart.hit{animation:hit .25s}
+#enemyart.attack{animation:enemyAttack .4s}
+#playerart.attack{animation:playerAttack .35s}
+#playerart.hit{animation:playerHit .3s}
+#effects{position:absolute;inset:0;pointer-events:none;z-index:5}
+.slash{position:absolute;left:20%;top:40%;width:65%;height:5px;background:#fff;box-shadow:0 0 15px #83caff,0 0 35px #fff;transform:rotate(-20deg) scaleX(0);animation:slash .35s forwards}
+.damage{position:absolute;right:20%;top:25%;font-size:30px;font-weight:bold;color:#fff;text-shadow:0 0 12px red;animation:damage .8s forwards}
+.flash{position:absolute;inset:0;background:#fff;animation:flash .2s forwards}
+.critical{color:#ff405e!important;font-size:18px;font-weight:bold}
+#turn{text-align:center;color:#b5c4fa;min-height:24px}
+.shake{animation:shake .25s}
+.bossintro{position:fixed;inset:0;background:#09020bed;z-index:10;display:flex;align-items:center;justify-content:center;text-align:center;animation:fade .5s}
+.bossintro h2{font-size:clamp(30px,8vw,55px);color:#ff365f;text-shadow:0 0 25px red;animation:bossTitle 1s infinite alternate}
+.hidden{display:none!important}
+@keyframes rift{0%,100%{transform:scale(.8);opacity:.3}50%{transform:scale(1.2);opacity:1}}
+@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes slash{to{transform:rotate(-20deg) scaleX(1);opacity:0}}
+@keyframes damage{0%{transform:translateY(20px);opacity:0}20%{opacity:1}100%{transform:translateY(-65px);opacity:0}}
+@keyframes hit{0%,100%{transform:translateX(0)}25%{transform:translateX(-18px);filter:brightness(3)}75%{transform:translateX(18px)}}
+@keyframes enemyAttack{50%{transform:translateX(-65px) scale(1.2)}}
+@keyframes playerAttack{50%{transform:translateX(65px) scale(1.2)}}
+@keyframes playerHit{25%{transform:translateX(15px);filter:brightness(2)}75%{transform:translateX(-15px)}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes flash{to{opacity:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes bossTitle{to{transform:scale(1.08);text-shadow:0 0 40px red}}
+</style>
+</head>
+<body>
+<div id="game">
+<header><span>◈ VOID SYSTEM</span><span id="chapter">PROLOGUE</span></header>
+<h1>VOID SURVIVOR</h1>
+<div class="subtitle">ANIMATED RPG EDITION</div>
+
+<div class="panel">
+<div class="scene" id="scene">
+<div class="character" id="playerart">🧙</div>
+<div id="enemyart" class="enemy hidden">👹</div>
+<div id="effects"></div>
+</div>
+<div class="stats">
+<div class="stat">HP <b id="hp">100</b>/<span id="maxhp">100</span><div class="bar"><div class="fill" id="hpbar" style="width:100%"></div></div></div>
+<div class="stat">LEVEL <b id="level">1</b></div>
+<div class="stat">EXP <b id="exp">0</b>/100</div>
+<div class="stat">GOLD <b id="gold">0</b></div>
+</div>
+</div>
+
+<div class="panel">
+<div class="small" id="speaker">SYSTEM</div>
+<h2 id="title">The Beginning</h2>
+<div class="log" id="story">Welcome.</div>
+<div id="choices"></div>
+</div>
+
+<div class="panel" id="battle">
+<div class="enemybox">
+<h2 id="enemyname">VOID STALKER</h2>
+<div id="enemyhptext">90 / 90 HP</div>
+<div class="bar"><div class="fill" id="enemybar" style="width:100%;background:#ff426d"></div></div>
+</div>
+<p id="turn">YOUR TURN</p>
+<div id="actions"></div>
+</div>
+</div>
+<div id="bossintro" class="bossintro hidden"><div><div style="font-size:65px">⚠️</div><h2>BOSS DETECTED</h2><p>THE ABYSSAL KING</p></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let p={hp:100,max:100,level:1,exp:0,gold:0,atk:15,def:3};
+let enemy=null,guard=false,boss=false,busy=false;
+
+function stats(){
+ $('hp').textContent=p.hp;$('maxhp').textContent=p.max;
+ $('level').textContent=p.level;$('exp').textContent=p.exp;$('gold').textContent=p.gold;
+ $('hpbar').style.width=p.hp/p.max*100+'%';
+}
+function say(w,t,s,options){
+ $('speaker').textContent=w;$('title').textContent=t;$('story').textContent=s;
+ $('choices').innerHTML='';
+ options.forEach(([label,fn])=>{
+ let b=document.createElement('button');b.textContent=label;b.onclick=fn;$('choices').append(b);
+ });
+}
+function start(){
+ $('chapter').textContent='CHAPTER 01';
+ $('playerart').textContent='🧙';
+ $('enemyart').classList.add('hidden');
+ say('DAY 01 — 11:47 PM','The Last Night','Hujan turun membasahi kota. Langit tiba-tiba terbelah. Satu suara asing bergema dalam kepala: WARNING. DIMENSIONAL COLLAPSE DETECTED.',[
+ ['Lari ke tempat selamat',choice1],['Cari punca suara',choice2]
+ ]);
+}
+function choice1(){
+ $('scene').classList.add('shake');
+ say('SYSTEM','Unexpected Encounter','Sesuatu muncul dari bayang-bayang dan menghalang jalan keluar.',[
+ ['Bersedia untuk berlawan',()=>fight(false)],['Cuba menyelinap',()=>{p.hp-=10;stats();rift()}]
+ ]);
+}
+function choice2(){
+ say('SYSTEM','The Rift','Kau menghampiri rekahan di udara. Tiba-tiba satu tangan hitam menarik kau masuk.',[
+ ['Teruskan',rift]
+ ]);
+}
+function rift(){
+ $('chapter').textContent='CHAPTER 02';
+ say('UNKNOWN','Welcome, Survivor','Kau terjaga di dunia asing. Satu panel biru terapung di hadapan kau.',[
+ ['Sentuh panel',awakening],['Periksa kawasan',()=>{p.gold+=20;stats();awakening()}]
+ ]);
+}
+function awakening(){
+ say('VOID SYSTEM','Unique Skill Acquired','[PHANTOM STRIKE UNLOCKED] Kau memperoleh kuasa Void.',[
+ ['Uji kuasa baharu',()=>fight(false)]
+ ]);
+}
+function fight(isBoss){
+ boss=isBoss;guard=false;busy=false;
+ enemy=isBoss?{name:'THE ABYSSAL KING',hp:240,max:240,atk:20,art:'👑'}:{name:'VOID STALKER',hp:90,max:90,atk:12,art:'👹'};
+ $('battle').classList.add('active');$('choices').innerHTML='';
+ $('enemyart').textContent=enemy.art;$('enemyart').classList.remove('hidden');
+ $('enemyart').className='enemy idle';
+ $('enemyname').textContent=enemy.name;
+ $('turn').textContent='YOUR TURN';
+ $('actions').innerHTML='';
+ [['⚔️ Basic Attack',()=>attack(1)],['💥 Phantom Strike',()=>attack(2)],['🛡️ Guard',defend],['✨ Recover',heal]].forEach(([name,fn])=>{
+ let b=document.createElement('button');b.textContent=name;b.onclick=fn;$('actions').append(b);
+ });
+ if(isBoss){
+ $('bossintro').classList.remove('hidden');
+ setTimeout(()=>$('bossintro').classList.add('hidden'),1800);
+ }
+ updateEnemy();
+}
+function updateEnemy(){
+ $('enemyhptext').textContent=Math.max(0,enemy.hp)+' / '+enemy.max+' HP';
+ $('enemybar').style.width=Math.max(0,enemy.hp/enemy.max*100)+'%';
+}
+function popup(text,critical=false){
+ let d=document.createElement('div');d.className='damage';d.textContent=text;
+ if(critical)d.classList.add('critical');
+ $('effects').append(d);setTimeout(()=>d.remove(),850);
+}
+function effect(){
+ let s=document.createElement('div');s.className='slash';
+ $('effects').append(s);setTimeout(()=>s.remove(),400);
+ let f=document.createElement('div');f.className='flash';
+ $('effects').append(f);setTimeout(()=>f.remove(),250);
+}
+function attack(mult){
+ if(busy||!enemy)return;busy=true;
+ let damage=Math.floor((p.atk+p.level*2)*mult);
+ let critical=Math.random()<.2;
+ if(critical)damage=Math.floor(damage*1.7);
+ $('playerart').className='character';
+ void $('playerart').offsetWidth;$('playerart').classList.add('attack');
+ effect();popup('-'+damage,critical);
+ $('enemyart').classList.remove('idle');void $('enemyart').offsetWidth;$('enemyart').classList.add('hit');
+ enemy.hp-=damage;
+ $('turn').textContent=critical?'CRITICAL HIT!':'You attacked!';
+ updateEnemy();
+ setTimeout(()=>{
+ if(enemy.hp<=0){win();return}
+ $('enemyart').className='enemy idle';enemyTurn();
+ },450);
+}
+function defend(){
+ if(busy||!enemy)return;guard=true;busy=true;
+ $('turn').textContent='You brace for impact...';
+ setTimeout(()=>{busy=false;enemyTurn()},400);
+}
+function heal(){
+ if(busy||!enemy)return;
+ if(p.hp>=p.max){$('turn').textContent='HP already full!';return}
+ busy=true;p.hp=Math.min(p.max,p.hp+25);stats();
+ popup('+25 HP');$('turn').textContent='You recovered HP.';
+ setTimeout(()=>{busy=false;enemyTurn()},400);
+}
+function enemyTurn(){
+ if(!enemy)return;
+ busy=true;
+ $('enemyart').className='enemy attack';
+ $('turn').textContent=enemy.name+' is attacking!';
+ setTimeout(()=>{
+ let damage=Math.max(1,enemy.atk-p.def-(guard?15:0));
+ guard=false;p.hp=Math.max(0,p.hp-damage);stats();
+ $('playerart').className='character hit';
+ popup('-'+damage);
+ $('game').classList.add('shake');
+ setTimeout(()=>$('game').classList.remove('shake'),300);
+ if(p.hp<=0){
+ enemy=null;busy=false;$('battle').classList.remove('active');
+ say('SYSTEM','DEFEAT','Kau telah tewas. Cuba sekali lagi.',[
+ ['Try Again',()=>{p.hp=p.max;stats();start()}]
+ ]);return;
+ }
+ $('enemyart').className='enemy idle';
+ $('turn').textContent='YOUR TURN';
+ busy=false;
+ },450);
+}
+function win(){
+ let wasBoss=boss;enemy=null;busy=false;
+ $('battle').classList.remove('active');$('enemyart').classList.add('hidden');
+ p.exp+=wasBoss?150:60;p.gold+=wasBoss?150:40;
+ if(p.exp>=100){p.exp-=100;p.level++;p.max+=20;p.atk+=5;p.hp=p.max}
+ stats();
+ if(wasBoss){
+ $('chapter').textContent='ENDING';
+ say('VOID SYSTEM','THE END?','Raja Abyss tumbang. Di sebalik takhtanya, satu pintu misteri terbuka.',[
+ ['Buka pintu...',()=>say('UNKNOWN','TO BE CONTINUED','Pengembaraan seterusnya menanti...',[
+ ['Main Semula',()=>location.reload()]
+ ])]
+ ]);
+ }else{
+ say('VOID SYSTEM','VICTORY!','Musuh ditewaskan! +60 EXP | +40 GOLD',[
+ ['Teruskan perjalanan',next]
+ ]);
+ }
+}
+function next(){
+ $('chapter').textContent='CHAPTER 03';
+ say('SYSTEM','A New Threat','WARNING: BOSS DETECTED. Satu bayang gergasi muncul di hadapan.',[
+ ['Hadapi Boss!',()=>fight(true)],
+ ['Periksa status',()=>say('STATUS','Player Information','LEVEL '+p.level+' | ATK '+p.atk+' | HP '+p.hp+'/'+p.max,[
+ ['Hadapi Boss',()=>fight(true)]
+ ])]
+ ]);
+}
+stats();start();
+</script>
+</body>
+</html>
